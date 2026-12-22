@@ -4,6 +4,10 @@
 // จำเป็นกับฟีเจอร์ที่ทำงานทันทีตอน dashboard เรนเดอร์ครั้งแรก (เช่น pop-up จดหมาย):
 // สตับหลังล็อกอินจะชนกับงาน async ที่ยิงไปแล้ว ได้ผลไม่แน่นอน
 async function loginAs(page, participantId, password, { beforeSubmit } = {}) {
+  // หน้าต่างแนะนำการใช้งานเด้งครั้งแรกของแต่ละบัญชี — จะบังปุ่มที่เทสต์ต้องกด
+  await page.addInitScript(id => {
+    try { localStorage.setItem(`pharmbot-tour-v1:${id}`, '1'); } catch (_) {}
+  }, participantId.toUpperCase());
   await page.goto('/#login');
   await page.waitForSelector('#login-id', { timeout: 10_000 });
   if (beforeSubmit) await beforeSubmit();

@@ -47,7 +47,8 @@ function _turnVia() {
   return _liveMode ? 'live' : 'webspeech';
 }
 let _caseStarted       = false;  // true after student presses "เริ่มเคส" button
-let _charMode          = localStorage.getItem('pharmbot-char') === 'true'; // character avatar mode
+let _charMode          = localStorage.getItem('pharmbot-char') !== 'false'; // แสดงรูปผู้ป่วยเป็นค่าเริ่มต้น (ปิดเองได้)
+let _micWarned         = false;  // เตือนเรื่องไมค์ถูกบล็อกไปแล้วในเคสนี้
 let _charImgIdle       = 'img/patient-female-idle.png';  // resolved per session based on gender+age
 let _charImgSpeak      = 'img/patient-female-speak.png';
 let _charAnimTimer     = null;   // interval that swaps idle/speak img to animate the mouth
@@ -99,6 +100,7 @@ async function renderChat(container, params = {}) {
   _liveMode = false; _liveConnecting = false;
   _isRandomCase  = !!params.random;
   _caseStarted   = false;
+  _micWarned     = false;
   _emergencyText = false;
   _voiceLevel    = 'L0';
   _emergencyRevealedPanels = new Set();
@@ -169,12 +171,12 @@ function _renderChatUI(container, pid) {
     <div class="container fade-in" style="max-width:720px;">
 
       <!-- Case info bar -->
-      <div class="flex items-center gap-1 mb-2" style="flex-wrap:wrap;">
+      <div class="flex items-center gap-1 mb-2 case-bar">
         ${_isRandomCase ? '' : `<span class="font-bold">${escapeHtmlBr(c.title || c.id)}</span>`}
         <span class="difficulty-badge difficulty-${c.difficulty || 'easy'}">${diffLabel(c.difficulty)}</span>
-        <span class="text-dim text-sm">${c.gender === 'male' ? 'ชาย' : 'หญิง'} ${c.age} ปี${c.occupation ? ' · ' + escapeHtmlBr(c.occupation) : ''}</span>
+        <span class="text-dim text-sm case-who">${c.gender === 'male' ? 'ชาย' : 'หญิง'} ${c.age} ปี${c.occupation ? ' · ' + escapeHtmlBr(c.occupation) : ''}</span>
         <span class="session-timer" id="session-timer" style="margin-left:auto;" title="เวลาทำเคส (เริ่มนับเมื่อกดเริ่มเคส)">⏱ 5:00</span>
-        <button class="btn btn-ghost btn-sm" id="quit-btn" style="color:var(--error,#ef4444);">✕ ยุติเคส</button>
+        <button class="btn btn-ghost btn-sm" id="quit-btn" aria-label="ยุติเคส" style="color:var(--error,#ef4444);">✕<span class="quit-label"> ยุติเคส</span></button>
       </div>
 
       <!-- Stepper -->
@@ -197,7 +199,7 @@ function _renderChatUI(container, pid) {
         </div>
 
         <!-- Voice Stage — hero section (voice mode, visible by default) -->
-        <div id="voice-input-row-1" class="voice-stage${_charMode ? ' char-active' : ''}">
+        <div id="voice-input-row-1" class="voice-stage pre-start${_charMode ? ' char-active' : ''}">
           <div class="patient-orb" id="patient-orb-1"${_charMode ? ' style="display:none"' : ''}>
             <div class="orb-ring"></div>
             <div class="orb-avatar">${c.gender === 'male' ? '🧑' : '👩'}</div>
@@ -214,6 +216,10 @@ function _renderChatUI(container, pid) {
           </div>
           <div class="alert alert-warning pii-warning" id="pii-warning-1" role="note">⚠️ ${escapeHtml(PII_WARNING)}</div>
           <button class="btn btn-success" id="start-case-btn" style="margin-top:0.75rem;font-size:1rem;padding:0.55rem 1.6rem;position:relative;z-index:2;">🟢 เริ่มเคส</button>
+          <div class="pre-start-tools" id="pre-start-tools">
+            <button class="btn btn-ghost btn-sm" id="open-guide-btn">📖 ทบทวนวิธีซักประวัติ</button>
+            <button class="btn btn-ghost btn-sm" id="open-mic-btn">🎙️ ทดสอบไมค์</button>
+          </div>
           <div class="voice-subtitle" id="voice-subtitle-1" style="position:relative;z-index:2;"></div>
           <div class="voice-notice" id="voice-notice-1" style="position:relative;z-index:2;"></div>
         </div>
@@ -226,8 +232,8 @@ function _renderChatUI(container, pid) {
           <button class="btn btn-primary btn-sm" id="send-btn">ส่ง</button>
         </div>
 
-        <!-- Footer bar -->
-        <div class="session-footer">
+        <!-- Footer bar — โผล่หลังกดเริ่มเคส ก่อนหน้านั้นมีปุ่มเดียวที่ต้องกด -->
+        <div class="session-footer hidden" id="session-footer-1">
           ${VOICE_ONLY ? '' : `
           <div class="mode-switcher">
             <button class="mode-btn active" id="tab-voice-1" onclick="_switchMode(1,'voice')">🎙️ เสียง</button>
@@ -237,7 +243,7 @@ function _renderChatUI(container, pid) {
           <label class="tts-check" id="tts-label" style="display:none;">
             <input type="checkbox" id="tts-toggle" /> อ่านเสียง
           </label>`}
-          <button class="btn btn-ghost btn-sm" id="char-toggle-btn" title="ทดลอง: ตัวละครเคลื่อนไหว" style="font-size:0.8rem;padding:0.35rem 0.7rem;">${_charMode ? '🎭 ตัวละคร ON' : '🎭 ตัวละคร'}</button>
+          <button class="btn btn-ghost btn-sm" id="char-toggle-btn" title="แสดงหรือซ่อนรูปผู้ป่วย" style="font-size:0.8rem;padding:0.35rem 0.7rem;">${_charMode ? '🎭 ซ่อนรูป' : '🎭 แสดงรูป'}</button>
           <button class="btn btn-success btn-sm" id="done-history-btn">💊 เลือกและจ่ายยา →</button>
         </div>
       </div>
@@ -354,7 +360,7 @@ function _attachEvents() {
     _charMode = !_charMode;
     localStorage.setItem('pharmbot-char', _charMode);
     const btn = document.getElementById('char-toggle-btn');
-    if (btn) btn.textContent = _charMode ? '🎭 ตัวละคร ON' : '🎭 ตัวละคร';
+    if (btn) btn.textContent = _charMode ? '🎭 ซ่อนรูป' : '🎭 แสดงรูป';
     for (const s of [1, 3]) {
       const orb   = document.getElementById(`patient-orb-${s}`);
       const img   = document.getElementById(`patient-char-${s}`);
@@ -366,11 +372,27 @@ function _attachEvents() {
     if (!_charMode) _stopCharAnim(_voicePanelStep || 1);
   });
 
+  document.getElementById('open-guide-btn')?.addEventListener('click', showHistoryGuide);
+  document.getElementById('open-mic-btn')?.addEventListener('click', () => showMicTest());
+
   // Start case button (Step 1 voice stage)
   // จุดเดียวที่สร้าง session — โควต้าถูกใช้เมื่อนักศึกษาตั้งใจเริ่มจริงเท่านั้น
   document.getElementById('start-case-btn')?.addEventListener('click', async () => {
     if (_caseStarted) return;                    // กันกดรัว
     const btn = document.getElementById('start-case-btn');
+    if (btn?.disabled) return;
+    // ไมค์ถูกบล็อกไว้ = เริ่มไปก็หลุดเป็นโหมดพิมพ์และเสียโควต้า — เตือนครั้งเดียวก่อนสร้าง session
+    if (!_micWarned) {
+      if (btn) btn.disabled = true;
+      const blocked = await isMicBlocked();
+      if (btn) btn.disabled = false;
+      if (!btn?.isConnected || _caseStarted) return;
+      if (blocked) {
+        _micWarned = true;
+        showMicTest({ onContinue: () => btn.click() });
+        return;
+      }
+    }
     if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> กำลังเริ่ม…'; }
 
     const restoreBtn = () => {
@@ -405,6 +427,12 @@ function _attachEvents() {
     _refreshGuardActive = true;   // warn on accidental refresh from here on
     btn?.classList.add('hidden');
     document.getElementById('pii-warning-1')?.classList.add('hidden');
+    document.getElementById('pre-start-tools')?.classList.add('hidden');
+    document.getElementById('voice-input-row-1')?.classList.remove('pre-start');
+    document.getElementById('session-footer-1')?.classList.remove('hidden');
+    // ฉากเปิดอ่านไปแล้วก่อนเริ่ม — คืนพื้นที่ให้รูปผู้ป่วยและข้อความแจ้งเตือนจริง
+    const scene = document.getElementById('voice-notice-1');
+    if (scene?.textContent.startsWith('📍')) scene.textContent = '';
     _startSessionTimer();
     _startVoice(1).catch(e => console.warn('start voice:', e.message));
   });
@@ -1077,7 +1105,7 @@ async function _goStep4() {
   // Hide quit button — no point aborting once evaluation starts
   const quitBtn = document.getElementById('quit-btn');
   if (quitBtn) quitBtn.style.display = 'none';
-  try { await completeSession(_session.id, _session.startedAt); } catch (_) {}
+  try { await completeSession(_session.id, _session.startedAtMs); } catch (_) {}
   await _runEval();
 }
 

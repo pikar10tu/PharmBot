@@ -56,7 +56,8 @@ async function createSession(userId, caseData) {
     durationSec:      null,
   };
   const ref = await db.collection('sessions').add(sessionData);
-  return { id: ref.id, ...sessionData };
+  // startedAt ข้างบนเป็น sentinel ยังไม่ใช่เวลาจริง — ใช้นาฬิกาเบราว์เซอร์จับเวลาแทน (ไม่เขียนลง DB)
+  return { id: ref.id, ...sessionData, startedAtMs: Date.now() };
 }
 
 async function updateSessionChat(sessionId, chatHistory) {
@@ -79,10 +80,11 @@ async function markSessionDegraded(sessionId, level, reason) {
   });
 }
 
-async function completeSession(sessionId, startedAt) {
-  const endedAt     = new Date();
-  const startMs     = startedAt?.toDate ? startedAt.toDate().getTime() : Date.now();
-  const durationSec = Math.round((endedAt.getTime() - startMs) / 1000);
+async function completeSession(sessionId, startedAtMs) {
+  // ไม่รู้เวลาเริ่ม = null (อย่าบันทึกเป็น 0 — จะปนกับข้อมูลจริง)
+  const durationSec = Number.isFinite(startedAtMs)
+    ? Math.round((Date.now() - startedAtMs) / 1000)
+    : null;
   await db.collection('sessions').doc(sessionId).update({
     status:      'completed',
     endedAt:     firebase.firestore.FieldValue.serverTimestamp(),
@@ -141,6 +143,16 @@ async function getMyResults(userId) {
     .limit(50)
     .get();
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+// ผลล่าสุด 1 รายการสำหรับหน้าหลัก — ไม่ดึงทั้ง 50 รายการมาโชว์อันเดียว
+async function getLatestResult(userId) {
+  const snap = await db.collection('results')
+    .where('userId', '==', userId)
+    .orderBy('createdAt', 'desc')
+    .limit(1)
+    .get();
+  return snap.docs.length ? { id: snap.docs[0].id, ...snap.docs[0].data() } : null;
 }
 
 async function getSessionById(sessionId) {

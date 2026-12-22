@@ -85,6 +85,20 @@ async function renderGroups(container) {
 
   document.getElementById('back-btn').addEventListener('click', () => Router.go('dashboard'));
 
+  // ระบบที่ยังไม่เปิดเคส — บอกตั้งแต่แรก ดีกว่าให้กดแล้วเจอข้อความเตือน
+  // โหลดไม่สำเร็จ = ปล่อยให้กดได้ตามเดิม (_startRandomCase แจ้งเองอยู่แล้ว)
+  getAllCases().then(cases => {
+    if (!cases.length) return;
+    const open = new Set(cases.map(c => c.groupId));
+    document.querySelectorAll('#systems-grid .card[data-group]').forEach(card => {
+      if (open.has(card.dataset.group) || card.dataset.busy) return;
+      card.classList.add('card-soon');
+      card.setAttribute('aria-disabled', 'true');
+      card.setAttribute('aria-label', card.textContent.trim().replace(/\s+/g, ' ') + ' ยังไม่เปิดเคส');
+      card.insertAdjacentHTML('beforeend', '<div class="soon-badge">เร็วๆ นี้</div>');
+    });
+  }).catch(() => {});
+
   // Hover feedback
   document.querySelectorAll('.card[id], .card[data-group]').forEach(el => {
     el.addEventListener('mouseenter', () => { el.style.borderColor = 'var(--accent)'; el.style.transform = 'translateY(-2px)'; });
@@ -104,6 +118,10 @@ async function renderGroups(container) {
   // เลือกระบบ → สุ่มเคส active ในระบบนั้น
   document.querySelectorAll('.card[data-group]').forEach(card => {
     card.addEventListener('click', function () {
+      if (this.classList.contains('card-soon')) {
+        _showGroupsAlert('ระบบนี้ยังไม่เปิดเคส ลองเลือกระบบอื่นหรือ “สุ่มทุกระบบ” ก่อนนะ');
+        return;
+      }
       const groupId = this.dataset.group;
       _startRandomCase(() => getCasesByGroup(groupId), this);
     });

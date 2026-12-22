@@ -57,35 +57,48 @@ async function renderDashboard(container) {
   container.innerHTML = `
     ${renderNavbar(pid)}
     <div class="container fade-in">
-      <div class="flex items-center justify-between mb-3" style="flex-wrap:wrap;gap:0.75rem;">
-        <div>
-          <h2>สวัสดี ${pid || ''}</h2>
-          <p class="text-dim text-sm mt-1">เลือกหมวดโรคเพื่อเริ่มการฝึกปฏิบัติ</p>
-        </div>
+      <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:0.5rem;">
+        <h2>สวัสดี ${pid || ''}</h2>
         <div id="rate-display"></div>
       </div>
 
       <div id="rate-alert" class="hidden mb-3"></div>
 
-      <!-- Action cards -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;" class="mb-3">
-        <div class="card" style="cursor:pointer;text-align:center;transition:all 0.2s;" id="btn-start">
-          <div style="font-size:2.5rem;margin-bottom:0.5rem;">🩺</div>
-          <h3>เริ่มเคสใหม่</h3>
-          <p class="text-dim text-sm mt-1">เลือกหมวดโรคและเริ่มสนทนากับผู้ป่วย AI</p>
+      <!-- การ์ดหลัก: สิ่งที่คนส่วนใหญ่เข้ามาทำ -->
+      <div class="card home-hero mb-2" id="btn-start">
+        <div class="home-hero-text">
+          <h2>มีผู้ป่วยรออยู่ที่เคาน์เตอร์</h2>
+          <p>คุยด้วยเสียง 5 นาที จ่ายยา ให้คำแนะนำ แล้วดูผลได้ทันที</p>
+          <span class="btn btn-primary btn-lg" aria-hidden="true">🩺 เริ่มฝึกเคสใหม่</span>
         </div>
-
-        <div class="card" style="cursor:pointer;text-align:center;transition:all 0.2s;" id="btn-history">
-          <div style="font-size:2.5rem;margin-bottom:0.5rem;">📋</div>
-          <h3>ประวัติการฝึก</h3>
-          <p class="text-dim text-sm mt-1">ดูผลการประเมินและ feedback ที่ผ่านมา</p>
+        <div class="home-hero-img" aria-hidden="true">
+          <img src="img/patient-female-idle.png" alt="" />
+          <img src="img/patient-male-senior-idle.png" alt="" />
         </div>
+      </div>
 
+      <!-- เตรียมตัวก่อนฝึก -->
+      <div class="home-grid mb-2">
+        <div class="card home-tile" id="btn-guide">
+          <span class="home-tile-icon" aria-hidden="true">📖</span>
+          <div><h3>วิธีซักประวัติ</h3><p>10 ขั้น พร้อมตัวอย่างคำถาม</p></div>
+        </div>
+        <div class="card home-tile" id="btn-mic-test">
+          <span class="home-tile-icon" aria-hidden="true">🎙️</span>
+          <div><h3>ทดสอบไมค์</h3><p>เช็กก่อนเริ่ม จะได้ไม่สะดุด</p></div>
+        </div>
+        <div class="card home-tile" id="btn-history">
+          <span class="home-tile-icon" id="last-score" aria-hidden="true">📋</span>
+          <div><h3>ประวัติการฝึก</h3><p id="last-result">ดูผลและคำแนะนำที่ผ่านมา</p></div>
+        </div>
+        <div class="card home-tile" id="btn-tour">
+          <span class="home-tile-icon" aria-hidden="true">🧭</span>
+          <div><h3>แนะนำการใช้งาน</h3><p>ดูภาพรวมใน 1 นาที</p></div>
+        </div>
         ${isAdm ? `
-        <div class="card" style="cursor:pointer;text-align:center;transition:all 0.2s;" id="btn-admin">
-          <div style="font-size:2.5rem;margin-bottom:0.5rem;">⚙️</div>
-          <h3>Admin</h3>
-          <p class="text-dim text-sm mt-1">จัดการเคส ยา และดูผลทั้งหมด</p>
+        <div class="card home-tile" id="btn-admin">
+          <span class="home-tile-icon" aria-hidden="true">⚙️</span>
+          <div><h3>Admin</h3><p>จัดการเคส ยา และดูผลทั้งหมด</p></div>
         </div>` : ''}
       </div>
 
@@ -140,6 +153,9 @@ async function renderDashboard(container) {
   // การ์ดพวกนี้ทำหน้าที่เป็นปุ่ม — ต้อง Tab ถึงและกด Enter/Space ได้
   makeClickable(document.getElementById('btn-start'),   'เริ่มเคสใหม่');
   makeClickable(document.getElementById('btn-history'), 'ประวัติการฝึก');
+  makeClickable(document.getElementById('btn-guide'),    'วิธีซักประวัติ');
+  makeClickable(document.getElementById('btn-mic-test'), 'ทดสอบไมค์');
+  makeClickable(document.getElementById('btn-tour'),     'แนะนำการใช้งาน');
   if (isAdm) makeClickable(document.getElementById('btn-admin'), 'Admin Panel');
 
   document.getElementById('btn-start').addEventListener('click', async () => {
@@ -162,13 +178,36 @@ async function renderDashboard(container) {
   });
 
   document.getElementById('btn-history').addEventListener('click', () => Router.go('history'));
+  document.getElementById('btn-guide').addEventListener('click', () => Router.go('guide'));
+  document.getElementById('btn-mic-test').addEventListener('click', () => showMicTest());
+  document.getElementById('btn-tour').addEventListener('click', showWelcomeTour);
+  _loadLastResult();
   if (isAdm) {
     document.getElementById('btn-admin')?.addEventListener('click', () => Router.go('admin'));
   }
 
   // จดหมายประกาศ — เด้งที่หน้านี้ที่เดียว (หน้าแรกหลังล็อกอินเสมอ)
   // ยิงหลายหน้าจอเสี่ยงเด้งซ้อนกลางเซสชันฝึก
-  initMailbox();
+  Promise.resolve(initMailbox()).catch(() => {}).then(() => {
+    // ผู้ใช้อาจกดไปหน้าอื่นแล้วระหว่างรอ — แนะนำการใช้งานขึ้นเฉพาะหน้าหลัก
+    if (document.getElementById('btn-tour')) maybeShowWelcomeTour();
+  });
+}
+
+async function _loadLastResult() {
+  try {
+    const r = await getLatestResult(getCurrentUser().uid);
+    const line = document.getElementById('last-result');
+    if (!line) return;
+    if (!r) { line.textContent = 'ยังไม่มีผล เริ่มเคสแรกได้เลย'; return; }
+    const total = r.overallScore || 0;
+    const icon  = document.getElementById('last-score');
+    icon.textContent = total;
+    icon.classList.add('score', total >= 80 ? 'good' : total >= 60 ? 'partial' : 'poor');
+    const d = r.createdAt?.toDate
+      ? r.createdAt.toDate().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '';
+    line.textContent = `ครั้งล่าสุด ${total}/100${d ? ' · ' + d : ''}`;
+  } catch (e) { console.warn('latest result failed', e); }
 }
 
 // โควต้าเต็ม — ต้องบอกให้รู้ทั้งทางสายตาและทาง screen reader

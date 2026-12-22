@@ -26,6 +26,7 @@ auth domain `@pharmbot.local`, firebase project `pharmbot-8496c`,
 | Admin panel | `js/screens/admin.js` (1,093 บรรทัด — ⚠️ ใหญ่) |
 | เพิ่ม route ใหม่ | `js/router.js` + `index.html` (เพิ่ม `<script>`) |
 | เพิ่ม/แก้จดหมายประกาศถึงผู้เรียน | `js/letters.js` — แก้ array `LETTERS` แล้ว push (ดู `docs/specs/2026-09-06-letter-inbox.md`) · **⛔ เฉพาะเรื่องของแอปนี้ — ดู "ขอบเขตของกล่องจดหมาย" ด้านล่าง** |
+| แก้คู่มือซักประวัติ / หน้าแนะนำการใช้งาน / ทดสอบไมค์ | `js/screens/guide.js` (`HISTORY_STEPS`, `TOUR_SLIDES`) — **⛔ ห้ามให้เปิดคู่มือได้ระหว่างคุยกับผู้ป่วย และห้ามใช้อาการของเคสฝึก/เคสสอบเป็นตัวอย่าง** |
 | แก้หลักฐานอ้างอิงในเฉลย (annotation) | `docs/specs/2026-08-09-static-guideline-grounding.md` |
 
 ### ⛔ ขอบเขตของกล่องจดหมาย (`#inbox`)
@@ -168,7 +169,7 @@ All JS is **global scope**. Adding a `<script>` out of order causes "X is not de
 
 ### Routing
 Hash-based SPA (`js/router.js`, 57 บรรทัด)
-Routes: `#login #dashboard #groups #cases #chat #summary #history #inbox #admin`
+Routes: `#login #dashboard #groups #cases #chat #summary #history #inbox #guide #admin`
 Params ส่งผ่าน `Router.go('chat', { caseId })` — **params หายเมื่อ refresh หน้า**
 
 ### Firestore Collections

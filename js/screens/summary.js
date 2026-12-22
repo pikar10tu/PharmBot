@@ -64,6 +64,8 @@ function _renderSummaryUI(container, pid, result, session = null) {
         <p class="mt-2 text-dim">${escapeHtmlBr(fb.summary || '')}</p>
       </div>
 
+      ${_nextFocusBlock(checklist)}
+
       <!-- Score breakdown -->
       <div class="card mb-3">
         <h3 class="mb-2">ผลคะแนนแยกหมวด</h3>
@@ -94,10 +96,11 @@ function _renderSummaryUI(container, pid, result, session = null) {
       <!-- Checklist -->
       ${checklist.length ? `
         <div class="card mb-3">
-          <h3 class="mb-2">รายการ Checklist</h3>
+          <h3 class="mb-1">รายการ Checklist</h3>
+          <p class="text-sm mb-2">✅ ทำครบ · 🟡 ทำได้บางส่วน · ❌ ยังไม่ได้ทำ</p>
           ${checklist.map(item => `
             <div class="checklist-item">
-              <div class="checklist-icon">${item.done ? '✅' : '❌'}</div>
+              <div class="checklist-icon" role="img" aria-label="${item.done ? 'ทำครบ' : item.partial ? 'ทำได้บางส่วน' : 'ยังไม่ได้ทำ'}">${item.done ? '✅' : item.partial ? '🟡' : '❌'}</div>
               <div class="checklist-text">
                 <div>${item.item}. ${escapeHtmlBr(item.label)}</div>
                 ${item.note ? `<div class="checklist-note">${escapeHtmlBr(item.note)}</div>` : ''}
@@ -142,6 +145,35 @@ function _renderSummaryUI(container, pid, result, session = null) {
     </div>`;
 
   if (isAdmin()) _loadCaseFeedback(result.id);
+}
+
+// 3 ข้อที่ปรับแล้วได้คะแนนคืนมากที่สุด = น้ำหนัก × ส่วนที่ยังขาด
+function topFocusItems(checklist, n = 3) {
+  return (checklist || [])
+    .filter(i => !i.done)
+    .map(i => ({ ...i, lost: (Number(i.weight) || 1) * (i.partial ? 0.5 : 1) }))
+    .sort((a, b) => b.lost - a.lost)
+    .slice(0, n);
+}
+
+function _nextFocusBlock(checklist) {
+  if (!checklist.length) return '';
+  const top = topFocusItems(checklist);
+  if (!top.length) return `
+    <div class="card mb-3 focus-card">
+      <h3>🎉 ทำครบทุกข้อ</h3>
+      <p class="text-sm mt-1">ลองเคสอื่นต่อ เพื่อฝึกกับอาการที่ต่างออกไป</p>
+    </div>`;
+  return `
+    <div class="card mb-3 focus-card">
+      <h3 class="mb-1">🎯 ครั้งหน้าลองปรับ${top.length > 1 ? ` ${top.length} ข้อนี้` : 'ข้อนี้'}</h3>
+      <ol class="focus-list">
+        ${top.map(i => `
+          <li><b>${escapeHtmlBr(i.label)}</b>${i.partial ? ' <span class="guide-flag">ทำได้บางส่วน</span>' : ''}
+            ${i.note ? `<div class="checklist-note">${escapeHtmlBr(i.note)}</div>` : ''}</li>`).join('')}
+      </ol>
+      <button class="btn btn-ghost btn-sm mt-1" onclick="showHistoryGuide()">📖 ทบทวนวิธีซักประวัติ</button>
+    </div>`;
 }
 
 function _feedbackBlock(title, feedback, missed) {

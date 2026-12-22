@@ -12,6 +12,7 @@ const SCREENS = {
   summary:   { render: renderSummary,   requireAuth: true  },
   history:   { render: renderHistory,   requireAuth: true  },
   inbox:     { render: renderInbox,     requireAuth: true  },
+  guide:     { render: renderGuide,     requireAuth: true  },
   admin:     { render: renderAdmin,     requireAuth: true, requireAdmin: true },
   promptlab: { render: renderPromptLab, requireAuth: true, requireAdmin: true },
 };
