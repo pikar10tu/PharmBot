@@ -173,8 +173,7 @@ function _renderChatUI(container, pid) {
       <!-- Case info bar -->
       <div class="flex items-center gap-1 mb-2 case-bar">
         ${_isRandomCase ? '' : `<span class="font-bold">${escapeHtmlBr(c.title || c.id)}</span>`}
-        <span class="difficulty-badge difficulty-${c.difficulty || 'easy'}">${diffLabel(c.difficulty)}</span>
-        <span class="text-dim text-sm case-who">${c.gender === 'male' ? 'ชาย' : 'หญิง'} ${c.age} ปี${c.occupation ? ' · ' + escapeHtmlBr(c.occupation) : ''}</span>
+        <!-- ⛔ ไม่แสดงเพศ/อายุ/อาชีพ/ความยาก — อายุอยู่ในเกณฑ์ข้อ h1 ผู้เรียนต้องถามเอง -->
         <span class="session-timer" id="session-timer" style="margin-left:auto;" title="เวลาทำเคส (เริ่มนับเมื่อกดเริ่มเคส)">⏱ 5:00</span>
         <button class="btn btn-ghost btn-sm" id="quit-btn" aria-label="ยุติเคส" style="color:var(--error,#ef4444);">✕<span class="quit-label"> ยุติเคส</span></button>
       </div>
@@ -430,9 +429,6 @@ function _attachEvents() {
     document.getElementById('pre-start-tools')?.classList.add('hidden');
     document.getElementById('voice-input-row-1')?.classList.remove('pre-start');
     document.getElementById('session-footer-1')?.classList.remove('hidden');
-    // ฉากเปิดอ่านไปแล้วก่อนเริ่ม — คืนพื้นที่ให้รูปผู้ป่วยและข้อความแจ้งเตือนจริง
-    const scene = document.getElementById('voice-notice-1');
-    if (scene?.textContent.startsWith('📍')) scene.textContent = '';
     _startSessionTimer();
     _startVoice(1).catch(e => console.warn('start voice:', e.message));
   });
@@ -880,18 +876,7 @@ function _showTimeUpBanner() {
 // ── Step 1: History Taking ─────────────────────────────────────
 
 async function _initConversation() {
-  // ฉากเปิดสร้างอัตโนมัติจากเพศ/อายุ/อาชีพ/โทน (เคสเดิมที่มี sceneDesc ก็ยังใช้ได้)
-  const scene = _caseData.sceneDesc || buildSceneDesc(_caseData);
-  if (scene) {
-    _addMsg('chat-messages', 'system', `📍 ${scene}`);   // NOTIFY-EXEMPT: informational not failure/required-action, and VOICE_ONLY branch below already surfaces it visibly in #voice-notice-1
-    // VOICE_ONLY hides the transcript, so before เริ่มเคส is pressed there is nothing
-    // else on screen to tell the student who they just walked in on — surface it in
-    // the voice-notice slot too, which IS visible at that point.
-    if (VOICE_ONLY) {
-      const el = document.getElementById('voice-notice-1');
-      if (el) el.textContent = `📍 ${scene}`;
-    }
-  }
+  // ⛔ ไม่มีข้อความฉากเปิด (เดิมบอกอายุ/อาชีพผู้ป่วยก่อนเริ่ม = เฉลยข้อที่ผู้เรียนต้องถามเอง)
   // Wait for student to press เริ่มเคส — do not auto-connect
 }
 

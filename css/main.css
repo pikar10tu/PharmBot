@@ -1339,3 +1339,7 @@ a { color: var(--accent); }
 #mic-modal .modal-footer { flex-wrap: wrap; }
 #mic-modal .modal-footer .btn { white-space: nowrap; }
 html:focus-visible, body:focus-visible { outline: none; }
+
+/* ก่อนเริ่มเคส: ไม่บอกอะไรเกี่ยวกับผู้ป่วยเลย แม้แต่ชื่อ */
+.voice-stage.pre-start .char-info-overlay { display: none; }
+.voice-stage.pre-start .voice-notice:empty { display: none; }

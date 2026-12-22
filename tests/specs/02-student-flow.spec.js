@@ -57,7 +57,7 @@ test.describe('Student Flow (via admin — rate-limit exempt)', () => {
     await expect(page.locator('#cases-container')).toHaveCount(0);
   });
 
-  test('เข้าเคสแล้วเห็น Step 1 พร้อมปุ่มเริ่มเคสและฉากเปิด', async ({ page }) => {
+  test('เข้าเคสแล้วเห็น Step 1 พร้อมปุ่มเริ่มเคส โดยไม่บอกข้อมูลผู้ป่วย', async ({ page }) => {
     await page.click('#btn-start');
     await page.waitForSelector('#pick-all');
     await page.click('#pick-all');
@@ -66,10 +66,11 @@ test.describe('Student Flow (via admin — rate-limit exempt)', () => {
     await expect(page.locator('#step-1')).toHaveClass(/active/);
     await expect(page.locator('#start-case-btn')).toBeVisible();
 
-    // VOICE_ONLY ซ่อนฟองแชท ฉากเปิดจึงถูกส่งไปโชว์ที่ช่องแจ้งเตือนแทน (chat.js:859)
-    await expect(page.locator('#voice-notice-1')).toContainText('📍', { timeout: 30_000 });
-    // ฟองแชท system ยังถูกเขียนลง DOM ไว้ให้ทีมอ่านย้อนหลังได้ แค่ไม่โชว์
-    await expect(page.locator('#chat-messages .msg-system')).toHaveCount(1);
+    // ก่อนเริ่มต้องไม่บอกข้อมูลผู้ป่วย (อายุเป็นข้อที่ผู้เรียนต้องถามเอง) แต่ต้องมีคำเตือนที่ EC ขอ
+    await expect(page.locator('#panel-1 .orb-name')).toBeHidden();
+    await expect(page.locator('#voice-notice-1')).toBeEmpty();
+    await expect(page.locator('.case-bar')).not.toContainText(' ปี');
+    await expect(page.locator('#pii-warning-1')).toBeVisible();
 
     await page.screenshot({ path: 'test-results/screenshots/chat-step1.png', fullPage: true });
   });
