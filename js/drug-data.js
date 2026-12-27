@@ -48,6 +48,7 @@ const DRUG_SEED = [
   { drugCode: 'cotrimoxazole_480', name: 'Cotrimoxazole (TMP-SMX)', strength: '480mg',  form: 'เม็ด',      category: 'ยาปฏิชีวนะ',           isOtc: false, isActive: true },
   { drugCode: 'metronidazole_250', name: 'Metronidazole',      strength: '250mg',       form: 'เม็ด',      category: 'ยาปฏิชีวนะ',           isOtc: false, isActive: true },
   { drugCode: 'metronidazole_400', name: 'Metronidazole',      strength: '400mg',       form: 'เม็ด',      category: 'ยาปฏิชีวนะ',           isOtc: false, isActive: true },
+  { drugCode: 'tinidazole_500',    name: 'Tinidazole',         strength: '500mg',       form: 'เม็ด',      category: 'ยาปฏิชีวนะ',           isOtc: false, isActive: true },
   { drugCode: 'fluconazole_150',   name: 'Fluconazole',        strength: '150mg',       form: 'แคปซูล',   category: 'ยาต้านเชื้อรา',         isOtc: false, isActive: true },
   { drugCode: 'acyclovir_200',     name: 'Acyclovir',          strength: '200mg',       form: 'เม็ด',      category: 'ยาต้านไวรัส',           isOtc: false, isActive: true },
   { drugCode: 'acyclovir_400',     name: 'Acyclovir',          strength: '400mg',       form: 'เม็ด',      category: 'ยาต้านไวรัส',           isOtc: false, isActive: true },

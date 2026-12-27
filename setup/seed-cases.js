@@ -18,7 +18,7 @@ let db;
 // 3 กลุ่มโรคตามสเปกงานวิจัย (บท 1-3 ฉบับทีมล่าสุด §3.4.1) — กลุ่มละ 3 เคส รวม 9 เคสฝึก
 // เคสเป้าหมายที่ทีมต้องเติมให้ครบ:
 //   RESP   → Bacterial pharyngitis, Bacterial sinusitis, Allergic rhinitis
-//   GU_STI → Vulvovaginal candidiasis, Gonorrhea, Uncomplicated UTI
+//   GU_STI → Trichomoniasis, Gonorrhea, Uncomplicated UTI
 //   NEURO  → Migraine without aura, Tension headache, Stroke
 const GROUPS = [
   { id: 'RESP',   label: 'ระบบทางเดินหายใจ',                                sortOrder: 1 },

@@ -70,10 +70,10 @@ auth domain `@pharmbot.local`, firebase project `pharmbot-8496c`,
 | กลุ่ม | เคส |
 |---|---|
 | `RESP` ระบบทางเดินหายใจ | Bacterial pharyngitis · Bacterial sinusitis · Allergic rhinitis |
-| `GU_STI` ทางเดินปัสสาวะ + STI | Vulvovaginal candidiasis · Gonorrhea · Uncomplicated UTI |
+| `GU_STI` ทางเดินปัสสาวะ + STI | Trichomoniasis · Gonorrhea · Uncomplicated UTI |
 | `NEURO` ระบบประสาท | Migraine without aura · Tension headache · Stroke |
 
-**เคสสอบ (ผู้เรียนไม่รู้ล่วงหน้า):** Trichomoniasis · Bacterial pharyngitis แบบแพ้ Amoxicillin
+**เคสสอบ (ผู้เรียนไม่รู้ล่วงหน้า):** Vulvovaginal candidiasis (pre-test) · Bacterial vaginosis (post-test) — ใช้ SP คนจริง นอกแอป
 
 ### Scoring (deterministic — AI ไม่คิดเลขเอง)
 ```

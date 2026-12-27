@@ -55,6 +55,8 @@ const DRUGS = [
   { drugCode: 'doxycycline_100',    name: 'Doxycycline',              strength: '100mg',     form: 'แคปซูล',      category: 'ยาปฏิชีวนะ',               isOtc: false, isActive: true },
   { drugCode: 'norfloxacin_400',    name: 'Norfloxacin',              strength: '400mg',     form: 'เม็ด',        category: 'ยาปฏิชีวนะ',               isOtc: false, isActive: true },
   { drugCode: 'cotrimoxazole_480',  name: 'Cotrimoxazole (TMP-SMX)',  strength: '480mg',     form: 'เม็ด',        category: 'ยาปฏิชีวนะ',               isOtc: false, isActive: true },
+  { drugCode: 'metronidazole_400',  name: 'Metronidazole',            strength: '400mg',     form: 'เม็ด',        category: 'ยาปฏิชีวนะ',               isOtc: false, isActive: true },
+  { drugCode: 'tinidazole_500',     name: 'Tinidazole',               strength: '500mg',     form: 'เม็ด',        category: 'ยาปฏิชีวนะ',               isOtc: false, isActive: true },
 
   // ระบบทางเดินอาหาร
   { drugCode: 'omeprazole_20',      name: 'Omeprazole',               strength: '20mg',      form: 'แคปซูล',      category: 'ยากระเพาะ/กรดไหลย้อน',    isOtc: true,  isActive: true },

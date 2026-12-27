@@ -21,13 +21,13 @@ const P = loadScript('prompts.js', ['buildEvalPrompt', 'buildCounselingPrompt', 
 const { DRUG_SEED } = loadScript('drug-data.js', ['DRUG_SEED']);
 const seedDrugsSrc = fs.readFileSync(path.join(__dirname, '..', 'seed-drugs.js'), 'utf8');
 
-test('มี 9 เคสฝึก กลุ่มละ 3 และไม่มีเคสสอบ/BV', () => {
+test('มี 9 เคสฝึก กลุ่มละ 3 และไม่มีเคสสอบ (VVC/BV)', () => {
   assert.strictEqual(CASES.length, 9);
   for (const g of ['RESP', 'GU_STI', 'NEURO']) {
     assert.strictEqual(CASES.filter(c => c.groupId === g).length, 3, g);
   }
   const ids = CASES.map(c => c.id).join(' ');
-  assert.doesNotMatch(ids, /trich|vaginosis/i);
+  assert.doesNotMatch(ids, /candidiasis|vaginosis/i);
   assert.strictEqual(new Set(CASES.map(c => c.id)).size, 9, 'id ซ้ำ');
 });
 
