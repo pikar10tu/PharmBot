@@ -82,3 +82,17 @@ test('eval: เคสส่งต่อมีกฎข้อเลือกย�
   assert.match(st, /จ่ายยาใดๆ = 0/);
   assert.doesNotMatch(st, /หรือไม่จ่าย = 0/);
 });
+
+test('คำถามกว้างๆ: prompt ระบุชัดว่าพูดได้แค่อาการหลักของเคสนั้น', () => {
+  for (const c of CASES) {
+    assert.ok(buildSystemPrompt({ ...c, name: 'ท' }, true).includes(`พูดได้แค่เรื่องนี้: "${c.secretInfoFields.mainSymptoms}"`), c.id);
+  }
+});
+
+test('หมวด 2-6 ถูกกำกับว่าล็อก หมวด 1 ไม่ถูกล็อก', () => {
+  for (const c of CASES) {
+    const p = buildSystemPrompt({ ...c, name: 'ท' }, true);
+    assert.strictEqual((p.match(/🔒 ล็อก/g) || []).length, (c.secretInfo.match(/^\[หมวด [2-6]/gm) || []).length, c.id);
+    assert.match(p, /\[หมวด 1: อาการหลัก — ตอบได้ทันทีถ้าถาม\]/);
+  }
+});
