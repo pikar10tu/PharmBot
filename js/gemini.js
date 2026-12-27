@@ -32,8 +32,11 @@ async function geminiComplete(prompt, _retry = 1) {
   const body = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
-      temperature: 0   // เป็น 0 เพื่อให้คะแนนคงที่/ทำซ้ำได้สูงสุด (reproducible)
-      // thinking left at model default — eval benefits from reasoning before scoring (reasoning field)
+      temperature: 0,   // เป็น 0 เพื่อให้คะแนนคงที่/ทำซ้ำได้สูงสุด (reproducible)
+      responseMimeType: 'application/json',   // บังคับ JSON ที่ถูกรูปแบบ — เคยพัง 1 ใน 20 ครั้งตอนไม่ใส่
+      // คิดระดับต่ำ: เทียบกับบทสนทนาจริง 4 เคส (2026-12-27) เร็วขึ้นราว 3 เท่า
+      // thinkingLevel ใช้ได้กับ Gemini 3 ขึ้นไปเท่านั้น — รุ่น 2.5 ส่งไปแล้ว error
+      ...(/^gemini-([3-9]|\d\d)/.test(_evalModel) ? { thinkingConfig: { thinkingLevel: 'low' } } : {})
     }
   };
   const res = await fetch(url, {

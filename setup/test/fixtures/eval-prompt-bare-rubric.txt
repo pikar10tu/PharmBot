@@ -62,20 +62,18 @@ Counseling points ที่ต้องบอก:
     0   = ไม่ได้ทำ หรือทำผิด
 - ข้อ CRITICAL ที่เกี่ยวกับความปลอดภัย (แพ้ยา/ตั้งครรภ์) ถ้าไม่ถาม → earned = 0 เสมอ
 - ข้อเลือกยา: จ่าย first-line ถูก+regimen ครบ = 1, จ่าย alternative หรือ regimen ไม่ครบ = 0.5, จ่าย unacceptable หรือไม่จ่าย = 0
-- อ้างอิงหลักฐานจาก transcript เสมอ ก่อนสรุป earned ให้เขียนวิเคราะห์ทีละหมวดใน "reasoning"
+- แต่ละข้อให้เขียน "note" (หลักฐานจาก transcript) ก่อน แล้วจึงตัดสิน "earned" ตามหลักฐานนั้น
 
 ตอบเป็น JSON เท่านั้น ห้ามใส่ backtick หรือ markdown ใช้ "id" ตรงตามวงเล็บใน <Checklist>:
 {
-  "reasoning": "วิเคราะห์ทีละหมวด อ้างหลักฐานจาก transcript: ซักประวัติ ... | ประเมิน/red flag ... | เลือกยา ... | counseling ...",
-  "items": [{"id": "h1", "earned": 1, "note": "หมายเหตุ/หลักฐานสั้นๆ"}],
-  "history_feedback": "feedback การซักประวัติ",
-  "history_missed": ["ประเด็นที่ยังไม่ได้ถาม"],
+  "items": [{"id": "h1", "note": "หลักฐานสั้นๆ ไม่เกิน 15 คำ", "earned": 1}],
+  "history_feedback": "การซักประวัติ",
   "diagnosis_feedback": "ระบุโรคและอธิบายได้ถูกต้องไหม",
-  "drug_feedback": "เลือกยาถูกไหม regimen ถูกต้องไหม",
-  "counseling_feedback": "ให้คำแนะนำครบไหม",
-  "counseling_missed": ["counseling point ที่ขาดไป"],
-  "summary": "สรุปภาพรวม 2-3 ประโยค จุดเด่นและจุดที่ต้องพัฒนา"
+  "drug_feedback": "เลือกยาและ regimen ถูกต้องไหม",
+  "counseling_feedback": "การให้คำแนะนำ",
+  "summary": "จุดเด่นและจุดที่ต้องพัฒนา ไม่เกิน 2 ประโยค"
 }
 
 หมายเหตุ:
 - ต้องมี "items" ครบทุก id ที่อยู่ใน <Checklist> ห้ามข้าม
+- feedback แต่ละช่องไม่เกิน 2 ประโยค บอกสิ่งที่ควรปรับและทำอย่างไร ไม่ต้องไล่รายการซ้ำกับ items เพราะผู้เรียนเห็นรายข้ออยู่แล้ว

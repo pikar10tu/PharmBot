@@ -106,6 +106,7 @@ npm test                      # unit tests (node:test) — 79 tests
 node create-participants.js   # สร้าง Firebase Auth + Firestore /users
 node seed-drugs.js            # seed /drugs
 node seed-cases.js            # seed /diseaseGroups + /cases
+node check-patient.js          # ตรวจความเป็นธรรมชาติของผู้ป่วยจาก log จริง (ฟรี ไม่เรียก AI)
 node reset-passwords.js       # reset passwords → participants-reset.csv
 ```
 
@@ -215,7 +216,7 @@ Required composite indexes (Firebase Console → Firestore → Indexes):
 
 | Function | ใช้ใน | Key behavior |
 |----------|------|-------------|
-| `buildSystemPrompt(caseData, voiceMode)` | Step 1 | 12 กฎเหล็ก, persona, secretInfo, voice overlay |
+| `buildSystemPrompt(caseData, voiceMode)` | Step 1 | persona, secretInfo, `speakingRules()` (วิธีพูด) + กฎการให้ข้อมูล/บทบาท, voice overlay · **⛔ ห้ามใส่ประโยคสำเร็จรูปให้ผู้ป่วย — โมเดลลอกไปพูดตรงตัว** |
 | `buildCounselingPrompt(caseData, dispensedDrugs, voiceMode)` | Step 3 | patient รับยาแล้ว รอ counseling |
 | `buildEvalPrompt(caseData, chatHistory, dispensedDrugs, counselingHistory)` | Step 4 | AI ตัดสิน earned รายข้อ — **ไม่คิดคะแนนรวมเอง** · เทิร์นที่ `via` เป็น `live`/`webspeech` ถูกกำกับ "(ถอดจากเสียง)" + แนบกฎผ่อนผัน ASR (ดู Voice Mode) |
 | `buildRubricForCase(caseData)` | eval + admin | ใช้ rubric ของเคส ถ้าไม่มีก็ seed default + migrate ของเดิม |
@@ -226,12 +227,9 @@ Required composite indexes (Firebase Console → Firestore → Indexes):
 **Eval JSON output schema** (AI คืนแค่นี้ — คะแนนคำนวณฝั่ง JS):
 ```json
 {
-  "reasoning": "วิเคราะห์ทีละหมวด อ้างหลักฐานจาก transcript",
-  "items": [{"id": "h1", "earned": 1, "note": "หลักฐานสั้นๆ"}],
-  "history_feedback": "", "history_missed": [],
-  "diagnosis_feedback": "", "drug_feedback": "",
-  "counseling_feedback": "", "counseling_missed": [],
-  "summary": ""
+  "items": [{"id": "h1", "note": "หลักฐานสั้นๆ", "earned": 1}],
+  "history_feedback": "", "diagnosis_feedback": "", "drug_feedback": "",
+  "counseling_feedback": "", "summary": ""
 }
 ```
 

@@ -1105,9 +1105,13 @@ async function _runEval() {
 
   try {
     const prompt  = buildEvalPrompt(_caseData, _chatHistory, _dispensedDrugs, _counselingHistory);
-    const raw     = await geminiComplete(prompt);
-    // Strip markdown code fences if present
-    const evalJson = parseEvalJson(raw);
+    // Strip markdown code fences if present · รูปแบบพัง = ขอใหม่เองหนึ่งครั้ง ไม่ให้ผู้เรียนต้องกด
+    let evalJson;
+    try { evalJson = parseEvalJson(await geminiComplete(prompt)); }
+    catch (e) {
+      if (!(e instanceof SyntaxError)) throw e;
+      evalJson = parseEvalJson(await geminiComplete(prompt));
+    }
 
     // คำนวณคะแนนแบบ deterministic จากน้ำหนัก rubric (AI ให้แค่ earned รายข้อ)
     //
