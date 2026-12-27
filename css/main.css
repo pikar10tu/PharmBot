@@ -1343,3 +1343,27 @@ html:focus-visible, body:focus-visible { outline: none; }
 /* ก่อนเริ่มเคส: ไม่บอกอะไรเกี่ยวกับผู้ป่วยเลย แม้แต่ชื่อ */
 .voice-stage.pre-start .char-info-overlay { display: none; }
 .voice-stage.pre-start .voice-notice:empty { display: none; }
+
+/* ── ความคืบหน้าเคส ───────────────────────────────────────── */
+.case-progress { margin: 0 0 1rem; max-width: 280px; }
+.case-progress-text { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.35rem; }
+.case-progress-bar { height: 8px; border-radius: 4px; background: var(--input-bg); border: 1px solid var(--glass-border); overflow: hidden; }
+.case-progress-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.4s; }
+.progress-badge { color: var(--text); }
+
+/* ── เลือกยาในหน้าเลย (Step 2) ─────────────────────────────── */
+button.drug-card { width: 100%; font: inherit; color: inherit; text-align: left; }
+button.drug-card:disabled { opacity: 0.5; cursor: not-allowed; }
+.drug-list-inline { max-height: min(48vh, 460px); overflow-y: auto; padding-right: 0.25rem; }
+.drug-actions {
+  position: sticky; bottom: 0; z-index: 3; padding: 0.75rem 1rem; border-radius: var(--radius-sm);
+  background: var(--bg2); border: 1px solid var(--glass-border);
+}
+.drug-actions .dispensed-list { margin: 0 0 0.75rem; max-height: 6.5rem; overflow-y: auto; }
+.drug-actions-btns { display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.drug-actions-btns .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 600px) { .drug-actions-btns .btn { flex: 1 1 100%; } .drug-actions-btns .btn-success { order: -1; } }
+.drug-list-inline .drug-name { flex: 1 1 auto; min-width: 0; }
+.drug-list-inline .drug-detail { flex-shrink: 0; }
+@media (max-width: 600px) { .drug-list-inline .drug-badge { display: none; } }   /* จอแคบ: ให้ชื่อยากับความแรงอ่านครบก่อน */
+#panel-3 .session-footer { justify-content: flex-end; }

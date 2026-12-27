@@ -112,6 +112,21 @@ async function getTodaySessionCount(userId) {
   return snap.size;
 }
 
+// ── ความคืบหน้ารายเคส ─────────────────────────────────────────
+// คืน { [caseId]: { done, started } } — done = ทำจนจบ (ถึงขั้นประเมิน) · started = กดเริ่มทั้งหมด
+async function getMyCaseCounts(userId) {
+  const snap = await db.collection('sessions').where('userId', '==', userId).get();
+  const out = {};
+  snap.docs.forEach(d => {
+    const s = d.data();
+    if (!s.caseId) return;
+    const c = out[s.caseId] = out[s.caseId] || { done: 0, started: 0 };
+    c.started++;
+    if (s.status === 'completed' || s.status === 'evaluated') c.done++;
+  });
+  return out;
+}
+
 // ── Results ───────────────────────────────────────────────────
 async function saveResult(sessionId, userId, evalJson, caseSnapshot = null, grounding = null) {
   const resultData = {

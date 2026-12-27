@@ -262,6 +262,8 @@ Required composite indexes (Firebase Console → Firestore → Indexes):
 ```
 `drugAnswer.firstLine` รองรับ rich format (array of objects) ด้วย — `buildEvalPrompt()` handle ทั้งสองแบบ
 
+`rubricSkip: ['h8']` (optional) = ข้อเกณฑ์มาตรฐานที่ใช้กับเคสนี้ไม่ได้ เช่น เคสส่งต่อที่ห้ามจ่ายยา (ดู `buildRubricForCase`)
+
 **rubric item รองรับ annotation (static guideline grounding):**
 ```js
 { id: 'r1', domain: 'drug', label: '...', weight: 7, critical: true, active: true,

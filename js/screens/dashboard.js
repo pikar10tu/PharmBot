@@ -69,11 +69,15 @@ async function renderDashboard(container) {
         <div class="home-hero-text">
           <h2>มีผู้ป่วยรออยู่ที่เคาน์เตอร์</h2>
           <p>คุยด้วยเสียง 5 นาที จ่ายยา ให้คำแนะนำ แล้วดูผลได้ทันที</p>
+          <div id="case-progress" class="case-progress hidden">
+            <div class="case-progress-text" id="case-progress-text"></div>
+            <div class="case-progress-bar" aria-hidden="true"><span id="case-progress-fill"></span></div>
+          </div>
           <span class="btn btn-primary btn-lg" aria-hidden="true">🩺 เริ่มฝึกเคสใหม่</span>
         </div>
         <div class="home-hero-img" aria-hidden="true">
-          <img src="img/patient-female-idle.png" alt="" />
-          <img src="img/patient-male-senior-idle.png" alt="" />
+          <img src="img/patient-female-idle.webp" alt="" />
+          <img src="img/patient-male-senior-idle.webp" alt="" />
         </div>
       </div>
 
@@ -182,6 +186,7 @@ async function renderDashboard(container) {
   document.getElementById('btn-mic-test').addEventListener('click', () => showMicTest());
   document.getElementById('btn-tour').addEventListener('click', showWelcomeTour);
   _loadLastResult();
+  _loadCaseProgress();
   if (isAdm) {
     document.getElementById('btn-admin')?.addEventListener('click', () => Router.go('admin'));
   }
@@ -208,6 +213,20 @@ async function _loadLastResult() {
       ? r.createdAt.toDate().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '';
     line.textContent = `ครั้งล่าสุด ${total}/100${d ? ' · ' + d : ''}`;
   } catch (e) { console.warn('latest result failed', e); }
+}
+
+async function _loadCaseProgress() {
+  try {
+    const [cases, counts] = await Promise.all([getAllCases(), getMyCaseCounts(getCurrentUser().uid)]);
+    const box = document.getElementById('case-progress');
+    if (!box || !cases.length) return;
+    const { done, total } = caseProgress(cases, counts);
+    document.getElementById('case-progress-text').textContent = done >= total
+      ? `ฝึกครบ ${total} เคสแล้ว 🎉 ฝึกซ้ำได้`
+      : `ฝึกแล้ว ${done} จาก ${total} เคส`;
+    document.getElementById('case-progress-fill').style.width = `${Math.round(done / total * 100)}%`;
+    box.classList.remove('hidden');
+  } catch (e) { console.warn('case progress failed', e); }
 }
 
 // โควต้าเต็ม — ต้องบอกให้รู้ทั้งทางสายตาและทาง screen reader

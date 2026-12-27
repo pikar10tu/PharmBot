@@ -88,7 +88,9 @@ function buildRubricForCase(caseData) {
   if (Array.isArray(caseData?.rubric) && caseData.rubric.length) {
     return caseData.rubric;
   }
-  const rubric = getDefaultRubric();
+  // rubricSkip = ข้อมาตรฐานที่ใช้กับเคสนี้ไม่ได้ (เช่น เคสที่ห้ามจ่ายยา ไม่มีชื่อยาให้อธิบาย)
+  const skip   = new Set(caseData?.rubricSkip || []);
+  const rubric = getDefaultRubric().filter(it => !skip.has(it.id));
 
   // migrate counseling points เดิม → แทนหมวด counseling default
   const cPoints = (caseData?.drugAnswer?.counseling || []).filter(Boolean);

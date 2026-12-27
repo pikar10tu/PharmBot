@@ -49,8 +49,8 @@ function _turnVia() {
 let _caseStarted       = false;  // true after student presses "เริ่มเคส" button
 let _charMode          = localStorage.getItem('pharmbot-char') !== 'false'; // แสดงรูปผู้ป่วยเป็นค่าเริ่มต้น (ปิดเองได้)
 let _micWarned         = false;  // เตือนเรื่องไมค์ถูกบล็อกไปแล้วในเคสนี้
-let _charImgIdle       = 'img/patient-female-idle.png';  // resolved per session based on gender+age
-let _charImgSpeak      = 'img/patient-female-speak.png';
+let _charImgIdle       = 'img/patient-female-idle.webp';  // resolved per session based on gender+age
+let _charImgSpeak      = 'img/patient-female-speak.webp';
 let _charAnimTimer     = null;   // interval that swaps idle/speak img to animate the mouth
 
 // ── Session countdown timer (OSPE-style time limit) ──────────────
@@ -126,8 +126,8 @@ async function renderChat(container, params = {}) {
     // เลือกรูปตัวละครตาม gender + ช่วงอายุ (senior เมื่ออายุ ≥ 60 ให้ตรงกับ getSpeechStyle)
     const _g      = _caseData.gender === 'male' ? 'male' : 'female';
     const _senior = (Number(_caseData.age) || 0) >= 60 ? '-senior' : '';
-    _charImgIdle  = `img/patient-${_g}${_senior}-idle.png`;
-    _charImgSpeak = `img/patient-${_g}${_senior}-speak.png`;
+    _charImgIdle  = `img/patient-${_g}${_senior}-idle.webp`;
+    _charImgSpeak = `img/patient-${_g}${_senior}-speak.webp`;
     // Preload the speaking frame so the first mouth swap doesn't flicker
     new Image().src = _charImgSpeak;
 
@@ -251,11 +251,14 @@ function _renderChatUI(container, pid) {
       <div id="panel-2" class="hidden">
         <div class="card mb-2">
           <h3 class="mb-2">💊 เลือกยาที่จะจ่ายให้ผู้ป่วย</h3>
-          <div id="dispensed-chips" class="dispensed-list mb-2"></div>
-          <button class="btn btn-primary btn-sm" id="open-modal-btn">+ เลือก / แก้ไขยา</button>
+          <div id="drug-picker"></div>
         </div>
-        <div class="flex gap-2" style="justify-content:flex-end;flex-wrap:wrap;">
-          <button class="btn btn-success" id="confirm-drugs-btn">ยืนยันยา → ให้คำแนะนำ</button>
+        <div class="drug-actions">
+          <div id="dispensed-chips" class="dispensed-list" aria-live="polite"></div>
+          <div class="drug-actions-btns">
+            <button class="btn btn-ghost" id="no-drug-btn">ไม่จ่ายยา / ส่งต่อแพทย์</button>
+            <button class="btn btn-success" id="confirm-drugs-btn" disabled>จ่ายยา → ให้คำแนะนำ</button>
+          </div>
         </div>
       </div>
 
@@ -336,7 +339,7 @@ function _updateStepper() {
   }
   for (let i = 1; i <= 4; i++) {
     const panel = document.getElementById(`panel-${i}`);
-    if (panel) panel.className = i === _step ? '' : 'hidden';
+    if (panel) panel.classList.toggle('hidden', i !== _step);
   }
 }
 
@@ -437,13 +440,17 @@ function _attachEvents() {
   document.getElementById('quit-btn')?.addEventListener('click', _quitSession);
 
   // Step 2
-  document.getElementById('open-modal-btn')?.addEventListener('click', () => {
-    openDrugsModal(_dispensedDrugs, drugs => {
-      _dispensedDrugs = drugs;
-      _renderChips();
-    });
+  document.getElementById('confirm-drugs-btn')?.addEventListener('click', () => {
+    if (_dispensedDrugs.length) _goStep3();
   });
-  document.getElementById('confirm-drugs-btn')?.addEventListener('click', _goStep3);
+  document.getElementById('no-drug-btn')?.addEventListener('click', () => {
+    const msg = _dispensedDrugs.length
+      ? 'ไม่จ่ายยาให้ผู้ป่วยรายนี้ใช่ไหม?\n\nยาที่เลือกไว้จะถูกนำออก'
+      : 'ไม่จ่ายยาให้ผู้ป่วยรายนี้ใช่ไหม?';
+    if (!confirm(msg)) return;
+    _dispensedDrugs = [];
+    _goStep3();
+  });
 
   // Step 3
   document.getElementById('send-counsel-btn')?.addEventListener('click', _sendCounseling);
@@ -964,6 +971,10 @@ function _goStep2() {
   _step = 2;
   _updateStepper();
   _renderChips();
+  mountDrugPicker(document.getElementById('drug-picker'), () => _dispensedDrugs, drugs => {
+    _dispensedDrugs = drugs;
+    _renderChips();
+  });
 }
 
 // ── Step 2: Drug Dispensing ────────────────────────────────────
@@ -971,27 +982,30 @@ function _goStep2() {
 function _renderChips() {
   const cont = document.getElementById('dispensed-chips');
   if (!cont) return;
-  if (!_dispensedDrugs.length) {
+  const n = _dispensedDrugs.length, ok = document.getElementById('confirm-drugs-btn');
+  if (ok) {
+    ok.disabled = !n || _timerExpired;
+    ok.textContent = n ? `จ่ายยา ${n} รายการ → ให้คำแนะนำ` : 'จ่ายยา → ให้คำแนะนำ';
+  }
+  if (!n) {
     cont.innerHTML = '<span class="text-dim text-sm">ยังไม่ได้เลือกยา</span>';
     return;
   }
   cont.innerHTML = _dispensedDrugs.map((d, i) => `
     <span class="dispensed-chip">
       ${escapeHtmlBr(d.name)} ${escapeHtmlBr(d.strength)}
-      <button class="chip-rm" data-idx="${i}">×</button>
+      <button class="chip-rm" data-idx="${i}" aria-label="นำ ${escapeHtml(d.name)} ออก">×</button>
     </span>`).join('');
   cont.querySelectorAll('.chip-rm').forEach(btn => {
     btn.addEventListener('click', () => {
       _dispensedDrugs.splice(+btn.dataset.idx, 1);
       _renderChips();
+      document.getElementById('drug-picker')?.syncDrugs?.();
     });
   });
 }
 
 async function _goStep3() {
-  if (_dispensedDrugs.length === 0) {
-    if (!confirm('ยังไม่ได้เลือกยาเลย\nต้องการดำเนินการต่อโดยไม่จ่ายยาหรือไม่? (เช่น กรณีต้องส่งต่อแพทย์)')) return;
-  }
   _step = 3;
   _updateStepper();
   updateSessionDrugs(_session.id, _dispensedDrugs).catch(() => {});
@@ -1000,7 +1014,7 @@ async function _goStep3() {
   if (sumEl) {
     sumEl.innerHTML = _dispensedDrugs.length
       ? `💊 ยาที่จ่าย: <strong>${_dispensedDrugs.map(d => `${escapeHtmlBr(d.name)} ${escapeHtmlBr(d.strength)}`).join(', ')}</strong>`
-      : '⚠️ ยังไม่ได้จ่ายยา — คะแนนยาจะถูกหัก';
+      : 'ไม่ได้จ่ายยาให้ผู้ป่วยรายนี้';
   }
 
   await _initCounseling();

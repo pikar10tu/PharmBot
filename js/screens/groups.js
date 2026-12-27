@@ -11,6 +11,20 @@ const SYSTEMS = [
   { id: 'NEURO',  labelTh: 'ระบบประสาท',                                       emoji: '🧠' },
 ];
 
+// สุ่มแบบไม่ซ้ำ: เลือกจากเคสที่ทำจบน้อยครั้งที่สุดก่อน ถ้าเท่ากันเลือกที่เคยเริ่มน้อยกว่า
+// → ครบทุกเคสแล้วจึงวนรอบใหม่เอง และเคสที่ออกกลางคันไม่โผล่ซ้ำทันที
+function pickNextCase(cases, counts, rand = Math.random) {
+  const n   = (c, k) => counts?.[c.id]?.[k] || 0;
+  const min = (list, k) => { const m = Math.min(...list.map(c => n(c, k))); return list.filter(c => n(c, k) === m); };
+  const pool = min(min(cases, 'done'), 'started');
+  return pool[Math.floor(rand() * pool.length)];
+}
+
+// นับเฉพาะเคสที่เปิดอยู่ตอนนี้ — เคสเก่าที่ปิดไปแล้วไม่นับ
+function caseProgress(cases, counts) {
+  return { done: cases.filter(c => counts?.[c.id]?.done).length, total: cases.length };
+}
+
 // สุ่มเคส 1 เคสจากชุดที่โหลดมา แล้วเข้าโหมดซักประวัติ (random:true = ซ่อนชื่อเคส)
 async function _startRandomCase(loader, cardEl) {
   if (cardEl.dataset.busy) return;
@@ -28,7 +42,9 @@ async function _startRandomCase(loader, cardEl) {
       _showGroupsAlert('ยังไม่มีเคสในระบบนี้ กำลังเพิ่มเนื้อหา — ลองเลือกระบบอื่นหรือ “สุ่มทุกระบบ” ดูนะ');
       return;
     }
-    const pick = cases[Math.floor(Math.random() * cases.length)];
+    // นับไม่สำเร็จ = ยังฝึกได้ แค่สุ่มแบบเดิม
+    const counts = await getMyCaseCounts(getCurrentUser().uid).catch(() => ({}));
+    const pick = pickNextCase(cases, counts);
     Router.go('chat', { caseId: pick.id, random: true });
   } catch (_) {
     restore();
@@ -58,7 +74,7 @@ async function renderGroups(container) {
         <button class="btn btn-ghost btn-sm" id="back-btn">← กลับ</button>
         <div style="flex:1">
           <h2>เริ่มซักประวัติ</h2>
-          <p class="text-dim text-sm">สุ่มทุกระบบ หรือเลือกเจาะจงระบบโรค — ระบบจะสุ่มเคสให้โดยอัตโนมัติ</p>
+          <p class="text-dim text-sm">ระบบเลือกเคสที่คุณยังไม่เคยทำให้ก่อน</p>
         </div>
       </div>
 
@@ -70,6 +86,7 @@ async function renderGroups(container) {
         <div style="font-size:2.2rem;margin-bottom:0.35rem;">🎲</div>
         <h3>สุ่มทุกระบบ</h3>
         <p class="text-dim text-sm mt-1">สุ่มเคสจากทุกกลุ่มโรค</p>
+        <div class="soon-badge progress-badge hidden" id="all-progress"></div>
       </div>
 
       <p class="text-dim text-sm mb-2">หรือเลือกเจาะจงระบบโรค</p>
@@ -87,11 +104,24 @@ async function renderGroups(container) {
 
   // ระบบที่ยังไม่เปิดเคส — บอกตั้งแต่แรก ดีกว่าให้กดแล้วเจอข้อความเตือน
   // โหลดไม่สำเร็จ = ปล่อยให้กดได้ตามเดิม (_startRandomCase แจ้งเองอยู่แล้ว)
-  getAllCases().then(cases => {
+  Promise.all([
+    getAllCases(),
+    getMyCaseCounts(getCurrentUser().uid).catch(() => null),
+  ]).then(([cases, counts]) => {
     if (!cases.length) return;
+    if (counts) {
+      const all = caseProgress(cases, counts), box = document.getElementById('all-progress');
+      if (box) { box.textContent = `ฝึกแล้ว ${all.done}/${all.total} เคส`; box.classList.remove('hidden'); }
+    }
     const open = new Set(cases.map(c => c.groupId));
     document.querySelectorAll('#systems-grid .card[data-group]').forEach(card => {
-      if (open.has(card.dataset.group) || card.dataset.busy) return;
+      if (card.dataset.busy) return;
+      if (open.has(card.dataset.group)) {
+        if (!counts) return;
+        const g = caseProgress(cases.filter(c => c.groupId === card.dataset.group), counts);
+        card.insertAdjacentHTML('beforeend', `<div class="soon-badge progress-badge">${g.done}/${g.total} เคส</div>`);
+        return;
+      }
       card.classList.add('card-soon');
       card.setAttribute('aria-disabled', 'true');
       card.setAttribute('aria-label', card.textContent.trim().replace(/\s+/g, ' ') + ' ยังไม่เปิดเคส');
